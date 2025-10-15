@@ -11,6 +11,11 @@ one. Usage is described in its docstring.
 * Other than that, you're welcome to add any functionalities in this module
 """
 
+import torch
+import random
+import numpy as np
+
+
 def to_level(sense: str, level: int = 2) -> str:
     """converts a sense in string to a desired level
 
@@ -44,3 +49,29 @@ def to_level(sense: str, level: int = 2) -> str:
     s_split = sense.split(".")
     s_join = ".".join(s_split[:level])
     return s_join
+
+def set_seed(seed: int = 42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+def accuracy(preds: torch.Tensor, labels: torch.Tensor) -> float:
+    return (preds == labels).float().mean().item()
+
+def precision_recall_f1(preds: torch.Tensor, labels: torch.Tensor, num_classes: int):
+    eps = 1e-10
+    ps, rs, fs = [], [], []
+    for c in range(num_classes):
+        tp = ((preds == c) & (labels == c)).sum().item()
+        fp = ((preds == c) & (labels != c)).sum().item()
+        fn = ((preds != c) & (labels == c)).sum().item()
+        p = tp / (tp + fp + eps)
+        r = tp / (tp + fn + eps)
+        f = 2 * p * r / (p + r + eps) if (p + r) > 0 else 0.0
+        ps.append(p); rs.append(r); fs.append(f)
+    return float(np.mean(ps)), float(np.mean(rs)), float(np.mean(fs))
+
+def format_metrics(acc: float, prec: float, rec: float, f1: float) -> str:
+    return f"acc={acc:.4f} | P={prec:.4f} R={rec:.4f} F1={f1:.4f}"

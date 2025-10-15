@@ -16,3 +16,7 @@ __MACOSX
 # IDE
 .vscode
 .idea
+
+# Data
+data
+glove_emb
